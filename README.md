@@ -1,144 +1,84 @@
 # YouTube Comment Sentiment Analysis
 
-A Python project that collects YouTube comments and classifies their sentiment as **Positive**, **Neutral**, or **Negative** using VADER sentiment analysis.
+> **Ecosystem Role:** **Project 1 / Phase 2** — *Listen & Score Audience Reaction* in the 4-Phase Pakistani D2C Marketing Big Data Ecosystem (`Project 4 / Phase 1 Publisher` → `Project 1 / Phase 2 Sentiment` → `Project 3 / Phase 3 Audience Intelligence` → `Project 2 / Phase 4 Budget Optimizer`).
 
-## Project Overview
+A Python CLI and FastAPI service that collects YouTube comments via **YouTube Data API v3** (or replays CSVs in dry-run mode) and classifies their sentiment as **Positive**, **Neutral**, or **Negative** using **VADER** sentiment analysis.
 
-This project analyzes comments from the YouTube video [Lose 150 Lbs Together, Win $250,000](https://youtu.be/RE3_PGwDwhw?si=vzwLxURj4xPMA6dJ). It uses the YouTube Data API v3 to retrieve comments, removes duplicate comment text, analyzes the available comments, and creates charts and a report summarizing the results.
+## Ecosystem Flow
 
-## Objectives
-
-- Retrieve comments from a YouTube video using the YouTube Data API.
-- Clean the collected data and remove duplicate comments.
-- Apply VADER sentiment analysis to classify comments.
-- Calculate sentiment counts, percentages, and the average compound score.
-- Generate charts and save the results for further analysis.
+1. **Upstream (`Project 4 / Phase 1` — `automated-product-video-youtube-publisher`):** Publishes product promo videos and provides `youtube_url` / `youtube_video_id`, `campaign`, and `product_id`.
+2. **This Repo (`Project 1 / Phase 2`):** Collects top-level YouTube comments, deduplicates and samples them, scores VADER compound polarity, renders PNG charts + Markdown report, and exports `results/sentiment_summary.json` alongside `results/youtube_sentiment_results.csv`.
+3. **Downstream (`Project 3 / Phase 3` — `pakistan-social-audience-intelligence`):** Ingests comment sentiment (`comment`, `compound_score`, `sentiment`) + `sentiment_summary.json` into its audience clustering and anomaly detection pipeline.
 
 ## Tools and Technologies
 
-- **Python** — main programming language
-- **YouTube Data API v3** — comment retrieval
-- **Pandas** — data cleaning and analysis
-- **VADER Sentiment** — sentiment classification
-- **Matplotlib** — data visualization
-- **python-dotenv** — local API-key configuration
-- **Visual Studio Code** — development environment
+- **Python** — core scripting and data pipeline
+- **YouTube Data API v3** — live comment retrieval
+- **VADER Sentiment** — lexicon-based polarity scoring
+- **Pandas & Matplotlib** — cleaning, aggregation, and charts
+- **FastAPI & Uvicorn** — optional REST micro-bridge on port `8001`
+- **python-dotenv & pytest** — environment config and automated dry-run testing
 
-## Methodology
+## Outputs (`results/`)
 
-1. **Data collection:** Retrieve available top-level comments from the selected YouTube video.
-2. **Data cleaning:** Remove duplicate comment text.
-3. **Sampling:** Randomly select up to 2,000 unique comments using a fixed random seed. In this run, 1,139 unique comments were available, so all 1,139 were analyzed.
-4. **Sentiment analysis:** Calculate a VADER compound score for each comment.
-5. **Classification:** Assign a sentiment label using these thresholds:
-   - Positive: compound score ≥ 0.05
-   - Neutral: compound score > -0.05 and < 0.05
-   - Negative: compound score ≤ -0.05
-6. **Visualization and reporting:** Save CSV files, charts, and a Markdown report.
+- `youtube_comments.csv` (`comment`)
+- `youtube_sentiment_results.csv` (`comment,compound_score,sentiment`)
+- `sentiment_summary.json` (additive ecosystem metadata & aggregate counts/percentages)
+- `sentiment_distribution.png` & `sentiment_percentages.png`
+- `sentiment_report.md`
 
-## Results
+## Setup & Run
 
-**Video analyzed:** [Lose 150 Lbs Together, Win $250,000](https://youtu.be/RE3_PGwDwhw?si=vzwLxURj4xPMA6dJ)
-
-**Total unique comments analyzed:** 1,139
-
-| Sentiment | Number of comments | Percentage |
-|---|---:|---:|
-| Positive | 592 | 51.98% |
-| Neutral | 372 | 32.66% |
-| Negative | 175 | 15.36% |
-| **Total** | **1,139** | **100.00%** |
-
-**Average VADER compound score:** 0.2489
-
-The largest category was positive sentiment, followed by neutral and negative sentiment. The average compound score was positive. These results describe the analyzed comments and should not be treated as a representative survey of all viewers.
-
-## Visualizations
-
-### Sentiment Distribution
-
-![Sentiment distribution chart](results/sentiment_distribution.png)
-
-### Sentiment Percentages
-
-![Sentiment percentages chart](results/sentiment_percentages.png)
-
-## Project Files
-
-```text
-youtube-comment-sentiment-analysis/
-├── main.py
-├── requirements.txt
-├── .gitignore
-├── README.md
-└── results/
-    ├── youtube_comments.csv
-    ├── youtube_sentiment_results.csv
-    ├── sentiment_distribution.png
-    ├── sentiment_percentages.png
-    └── sentiment_report.md
-```
-
-## Setup and Installation
-
-### 1. Clone the repository
-
-Replace `YOUR-USERNAME` with your GitHub username.
-
-```bash
-git clone https://github.com/YOUR-USERNAME/youtube-comment-sentiment-analysis.git
-cd youtube-comment-sentiment-analysis
-```
-
-### 2. Create and activate a virtual environment
-
-On Windows PowerShell:
+### 1. Virtual Environment & Dependencies
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-```
-
-### 3. Install dependencies
-
-```bash
 python -m pip install -r requirements.txt
 ```
 
-### 4. Configure the YouTube API key
+### 2. Configure Environment
 
-Create a local `.env` file in the project root:
+Copy `.env.example` to `.env`:
 
 ```text
-YOUTUBE_API_KEY=your_api_key_here
+YOUTUBE_API_KEY=your_youtube_api_key_here
+SENTIMENT_DRY_RUN=false
+SENTIMENT_API_PORT=8001
 ```
 
-Replace the example value with your own YouTube Data API key. Keep `.env` private and never commit it to GitHub.
+### 3. Run Standalone (Interactive CLI — Original Mode)
 
-### 5. Run the project
-
-```bash
+```powershell
 python main.py
 ```
 
-The program should retrieve available comments and generate the analysis outputs. Check `main.py` for the exact output location and configuration used by your version.
+### 4. Run Non-Interactive / Ecosystem Mode
 
-## Limitations
+```powershell
+# Analyze a specific video with campaign metadata
+python main.py --url "https://www.youtube.com/watch?v=RE3_PGwDwhw" --campaign youtube_campaign_01 --product-id PK-SKU-001
 
-- Only 1,139 unique comments were available for this analysis, fewer than the target of 2,000.
-- The analysis uses available top-level comments and does not include every possible reply.
-- VADER may misclassify sarcasm, slang, context-dependent expressions, or mixed sentiment.
-- Automated sentiment labels are estimates and may not reflect a comment's intended meaning.
-- The results represent the collected comments, not necessarily the opinions of all viewers.
+# Offline dry-run (no YouTube API quota consumed)
+python main.py --url PKLAWN00001 --campaign youtube_campaign_01 --dry-run
 
-## References
+# Optional FastAPI bridge on http://127.0.0.1:8001
+python -m uvicorn api:app --host 127.0.0.1 --port 8001
+```
 
-- [YouTube Data API documentation](https://developers.google.com/youtube/v3)
-- [VADER Sentiment Analysis](https://github.com/cjhutto/vaderSentiment)
-- [Pandas documentation](https://pandas.pydata.org/docs/)
-- [Matplotlib documentation](https://matplotlib.org/stable/)
+### 5. Run Tests
+
+```powershell
+python -m pytest -q
+```
+
+## Original Sample Run
+
+**Video analyzed:** [Lose 150 Lbs Together, Win $250,000](https://youtu.be/RE3_PGwDwhw?si=vzwLxURj4xPMA6dJ) (1,139 unique comments: **51.98% Positive**, **32.66% Neutral**, **15.36% Negative**, average compound score `0.2489`).
+
+![Sentiment distribution chart](results/sentiment_distribution.png)
+![Sentiment percentages chart](results/sentiment_percentages.png)
 
 ## Author
 
-Abdul-Moiz
-who.abdulmoiz@gmail.com
+Abdul Moiz
